@@ -7,10 +7,10 @@ Aplicação web moderna e containerizada construída com **Node.js + Hono (TypeS
 ## Principais Funcionalidades
 
 1. **Modo Somente Leitura (Padrão)**:
-   - Qualquer visitante pode visualizar a escala, filtrar por **Setor (`SETOR`)** e **Função (`FUNÇÃO`)**, buscar por nome ou matrícula e exportar relatórios.
+   - Qualquer visitante pode visualizar a escala, filtrar por **Turno (`TURNO`)** e **Função (`FUNÇÃO`)**, buscar por nome ou matrícula e exportar relatórios.
 2. **Modo Edição com Edição Inline (Protegido por Senha SHA-512)**:
    - Desbloqueado com a senha de **`administrator`** (Gestor/Chefe) ou **`system`** (Desenvolvedor).
-   - Clique diretamente em qualquer célula no **Calendário**, no **Comparador de Colaboradores** ou na **Planilha/Grade (Excel)** para editar inline horários (`08:48`, `07:20`), `FOLGA`, `FÉRIAS`, `ATESTADO`, `FERIADO` ou metadados do colaborador (`Nome`, `SETOR`, `FUNÇÃO`, `ENTR`, `SAI`, intervalos).
+   - Clique diretamente em qualquer célula no **Calendário**, no **Comparador de Colaboradores** ou na **Planilha/Grade (Excel)** para editar inline horários (`08:48`, `07:20`), `FOLGA`, `FÉRIAS`, `ATESTADO`, `FERIADO` ou metadados do colaborador (`NOME`, `TURNO`, `FUNÇÃO`, `HOR.ENTRADA`, `SÁIDA`, intervalos).
    - Permite também adicionar/remover colaboradores, adicionar novas colunas de data (`DD/MM/AAAA`) e fazer upload de um novo `escala.csv`.
 3. **Três Visualizações Integradas**:
    - **Calendário**: Visão mensal da equipe (com resumo diário de ativos, folgas e férias + painel lateral detalhado do dia) e visão **Por Colaborador** (calendário individual mensal com horários de entrada/saída, intervalo e contadores do mês).
@@ -55,6 +55,8 @@ WHERE role = 'administrator';
 ### 2. Criar o Bucket no Supabase Storage
 1. No painel do Supabase, acesse **Storage** e crie um bucket chamado `escala` (ou o nome definido em `SUPABASE_BUCKET`).
 2. Faça o upload manual do arquivo inicial `escala.csv` na raiz do bucket (`escala.csv`).
+   - Formato: `MATRÍCULA;NOME;TURNO;FUNÇÃO;ESCALA;HOR.ENTRADA;INIC.INTERVALO;TEMPO INTERV.;RETOR.INTEVALO;SÁIDA;<DD/MM/AAAA>...`. O servidor também lê o formato antigo (`SETOR`, `SABADO`...), mas sempre grava no formato novo.
+   - Para juntar um arquivo antigo com um novo (datas em comum: o novo vence; metadados: do novo), rode `npx tsx scripts/merge-escala.ts <antigo.csv> <novo.csv> <saida.csv> [--force]` e depois envie a saída com `node scripts/upload-escala-csv.ts "<saida.csv>" "<pasta-de-backup>" --yes`.
 
 ---
 

@@ -270,7 +270,7 @@ export function App() {
       const sectorSet = new Set<string>();
       const roleSet = new Set<string>();
       for (const w of updatedWorkers) {
-        if (w.setor) sectorSet.add(w.setor);
+        if (w.turno) sectorSet.add(w.turno);
         if (w.funcao) roleSet.add(w.funcao);
       }
 
@@ -395,12 +395,12 @@ export function App() {
     if (!dataset) return [];
     const q = searchQuery.trim().toLowerCase();
     return dataset.workers.filter((w) => {
-      if (selectedSector !== 'ALL' && w.setor !== selectedSector) return false;
+      if (selectedSector !== 'ALL' && w.turno !== selectedSector) return false;
       if (selectedRole !== 'ALL' && w.funcao !== selectedRole) return false;
       if (q) {
         const matchName = w.nome.toLowerCase().includes(q);
         const matchId = w.matricula.toLowerCase().includes(q);
-        const matchSector = w.setor.toLowerCase().includes(q);
+        const matchSector = w.turno.toLowerCase().includes(q);
         if (!matchName && !matchId && !matchSector) return false;
       }
       return true;
@@ -409,8 +409,8 @@ export function App() {
 
   const filterSubtitle = useMemo(() => {
     const parts: string[] = [];
-    if (selectedSector !== 'ALL') parts.push(`Setor: ${selectedSector}`);
-    else parts.push('Todos os Setores');
+    if (selectedSector !== 'ALL') parts.push(`Turno: ${selectedSector}`);
+    else parts.push('Todos os Turnos');
     if (selectedRole !== 'ALL') parts.push(`Função: ${selectedRole}`);
     parts.push(`${filteredWorkers.length} colaboradores`);
     return parts.join(' · ');
@@ -772,10 +772,10 @@ export function App() {
                   <select
                     value={selectedSector}
                     onChange={(e) => setSelectedSector(e.target.value)}
-                    aria-label="Filtrar por Setor"
+                    aria-label="Filtrar por Turno"
                     className="rounded-xl border border-slate-700/90 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
                   >
-                    <option value="ALL">Todos os Setores ({dataset.sectors.length})</option>
+                    <option value="ALL">Todos os Turnos ({dataset.sectors.length})</option>
                     {dataset.sectors.map((s) => (
                       <option key={s} value={s}>
                         {s}

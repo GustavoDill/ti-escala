@@ -1,23 +1,31 @@
 import type { ScheduleDataset, WorkerScheduleRow } from './types.ts';
 
+/** Canonical (new-format) fixed headers, exactly as exported by the spreadsheet. */
 export const FIXED_CSV_HEADERS = [
-  'MATRICULA',
-  'Nome',
-  'SETOR',
+  'MATRÍCULA',
+  'NOME',
+  'TURNO',
   'FUNÇÃO',
-  'SABADO',
-  'DOMINGO',
   'ESCALA',
-  'ENTR',
-  'INI INTER',
-  'RET INTER',
-  'ESCALA',
-  ' SAI',
-  'TOTAL INTERVALO',
-  'TOTAL LOGADO',
+  'HOR.ENTRADA',
+  'INIC.INTERVALO',
+  'TEMPO INTERV.',
+  'RETOR.INTEVALO',
+  'SÁIDA',
 ] as const;
 
-export const FIXED_COLUMN_COUNT = FIXED_CSV_HEADERS.length; // 14
+export const FIXED_COLUMN_COUNT = FIXED_CSV_HEADERS.length; // 10
+export const LEGACY_FIXED_COLUMN_COUNT = 14;
+
+/** Upper-cases, trims and strips accents so header detection is case/accent tolerant. */
+function normalizeHeader(raw: string): string {
+  return (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\uFFFD/g, '')
+    .trim()
+    .toUpperCase();
+}
 
 export function brDateSortKey(raw: string): string {
   const parts = raw.trim().split('/');
@@ -114,22 +122,37 @@ export function parseEscalaCsv(rawInput: Uint8Array | Buffer | string): Schedule
   }
 
   const headerCells = splitSemicolonLine(rawLines[0]);
-  if (headerCells.length < FIXED_COLUMN_COUNT) {
+  const normHeader = headerCells.map(normalizeHeader);
+
+  if (normHeader[0] !== 'MATRICULA') {
     throw new Error(
-      `Cabeçalho inválido no escala.csv: esperadas pelo menos ${FIXED_COLUMN_COUNT} colunas fixas, encontradas ${headerCells.length}.`
+      `Cabeçalho inválido no escala.csv: primeira coluna deve ser "MATRÍCULA", encontrado "${headerCells[0].trim()}".`
     );
   }
 
-  const firstHeader = headerCells[0].trim().toUpperCase();
-  if (firstHeader !== 'MATRICULA' && firstHeader !== 'MATRÍCULA') {
+  // Legacy: 14 fixed columns with SABADO in column 5. New: TURNO in column 3, 10 fixed columns.
+  const isLegacy = normHeader[4] === 'SABADO';
+  const isNew = !isLegacy && normHeader[2] === 'TURNO';
+  if (!isLegacy && !isNew) {
     throw new Error(
-      `Cabeçalho inválido no escala.csv: primeira coluna deve ser "MATRICULA", encontrado "${headerCells[0]}".`
+      'Cabeçalho inválido no escala.csv: formato não reconhecido. Esperado o formato novo (MATRÍCULA;NOME;TURNO;FUNÇÃO;ESCALA;HOR.ENTRADA;INIC.INTERVALO;TEMPO INTERV.;RETOR.INTEVALO;SÁIDA;<datas>) ou o formato legado (MATRICULA;Nome;SETOR;FUNÇÃO;SABADO;...).'
+    );
+  }
+  const fixedCount = isLegacy ? LEGACY_FIXED_COLUMN_COUNT : FIXED_COLUMN_COUNT;
+  if (headerCells.length < fixedCount) {
+    throw new Error(
+      `Cabeçalho inválido no escala.csv: esperadas pelo menos ${fixedCount} colunas fixas, encontradas ${headerCells.length}.`
     );
   }
 
-  // Extract dynamic date headers from column 14 onwards (ignoring blank trailing columns)
+  // Column index of each field in the detected format
+  const col = isLegacy
+    ? { turno: 2, funcao: 3, escala: 6, entrada: 7, inicio: 8, tempo: 12, retorno: 9, saida: 11 }
+    : { turno: 2, funcao: 3, escala: 4, entrada: 5, inicio: 6, tempo: 7, retorno: 8, saida: 9 };
+
+  // Extract dynamic date headers after the fixed columns (ignoring blank trailing columns)
   const dateColumns: { index: number; date: string }[] = [];
-  for (let i = FIXED_COLUMN_COUNT; i < headerCells.length; i++) {
+  for (let i = fixedCount; i < headerCells.length; i++) {
     const colHeader = headerCells[i].trim();
     if (colHeader.length > 0) {
       dateColumns.push({ index: i, date: colHeader });
@@ -153,42 +176,34 @@ export function parseEscalaCsv(rawInput: Uint8Array | Buffer | string): Schedule
       continue;
     }
 
-    const setor = (cells[2] ?? '').trim();
-    const funcao = (cells[3] ?? '').trim().toUpperCase();
-    const sabado = ((cells[4] ?? '').trim() || 'S').toUpperCase();
-    const domingo = ((cells[5] ?? '').trim() || 'S').toUpperCase();
-    const escalaSemanal = normalizeShiftCellValue(cells[6] ?? '');
-    const entrada = normalizeShiftCellValue(cells[7] ?? '');
-    const inicioIntervalo = normalizeShiftCellValue(cells[8] ?? '');
-    const retornoIntervalo = normalizeShiftCellValue(cells[9] ?? '');
-    const escalaFimDeSemana = normalizeShiftCellValue(cells[10] ?? '');
-    const saida = normalizeShiftCellValue(cells[11] ?? '');
-    const totalIntervalo = normalizeShiftCellValue(cells[12] ?? '');
-    const totalLogado = normalizeShiftCellValue(cells[13] ?? '');
+    const turno = (cells[col.turno] ?? '').trim();
+    const funcao = (cells[col.funcao] ?? '').trim().toUpperCase();
+    const escala = normalizeShiftCellValue(cells[col.escala] ?? '');
+    const entrada = normalizeShiftCellValue(cells[col.entrada] ?? '');
+    const inicioIntervalo = normalizeShiftCellValue(cells[col.inicio] ?? '');
+    const tempoIntervalo = normalizeShiftCellValue(cells[col.tempo] ?? '');
+    const retornoIntervalo = normalizeShiftCellValue(cells[col.retorno] ?? '');
+    const saida = normalizeShiftCellValue(cells[col.saida] ?? '');
 
     const days: Record<string, string> = {};
     for (const { index, date } of dateColumns) {
       days[date] = normalizeShiftCellValue(cells[index] ?? '');
     }
 
-    if (setor) sectorSet.add(setor);
+    if (turno) sectorSet.add(turno);
     if (funcao) roleSet.add(funcao);
 
     workers.push({
       matricula,
       nome,
-      setor,
+      turno,
       funcao,
-      sabado,
-      domingo,
-      escalaSemanal,
+      escala,
       entrada,
       inicioIntervalo,
+      tempoIntervalo,
       retornoIntervalo,
-      escalaFimDeSemana,
       saida,
-      totalIntervalo,
-      totalLogado,
       days,
     });
   }
@@ -202,7 +217,7 @@ export function parseEscalaCsv(rawInput: Uint8Array | Buffer | string): Schedule
 }
 
 /**
- * Serializes a ScheduleDataset back to the semicolon-delimited Excel CSV format.
+ * Serializes a ScheduleDataset to the semicolon-delimited CSV, always in the NEW format (UTF-8, CRLF).
  */
 export function serializeEscalaCsv(dataset: ScheduleDataset): string {
   const headerRow = [...FIXED_CSV_HEADERS, ...dataset.dates].join(';');
@@ -214,18 +229,14 @@ export function serializeEscalaCsv(dataset: ScheduleDataset): string {
     const fixedCols = [
       sanitizeCsvField(w.matricula),
       sanitizeCsvField(w.nome),
-      sanitizeCsvField(w.setor),
+      sanitizeCsvField(w.turno),
       sanitizeCsvField(w.funcao),
-      sanitizeCsvField(w.sabado.toUpperCase()),
-      sanitizeCsvField(w.domingo.toUpperCase()),
-      sanitizeCsvField(normalizeShiftCellValue(w.escalaSemanal)),
+      sanitizeCsvField(normalizeShiftCellValue(w.escala)),
       sanitizeCsvField(normalizeShiftCellValue(w.entrada)),
       sanitizeCsvField(normalizeShiftCellValue(w.inicioIntervalo)),
+      sanitizeCsvField(normalizeShiftCellValue(w.tempoIntervalo)),
       sanitizeCsvField(normalizeShiftCellValue(w.retornoIntervalo)),
-      sanitizeCsvField(normalizeShiftCellValue(w.escalaFimDeSemana)),
       sanitizeCsvField(normalizeShiftCellValue(w.saida)),
-      sanitizeCsvField(normalizeShiftCellValue(w.totalIntervalo)),
-      sanitizeCsvField(normalizeShiftCellValue(w.totalLogado)),
     ];
 
     const dateCols = dataset.dates.map((date) =>

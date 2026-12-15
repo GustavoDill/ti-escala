@@ -248,7 +248,7 @@ export function ComparisonView({
                         {w.nome}
                       </div>
                       <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
-                        <span className="text-indigo-300 font-medium">{w.setor}</span>
+                        <span className="text-indigo-300 font-medium">{w.turno}</span>
                         <span>·</span>
                         <span className="font-mono">{w.funcao}</span>
                         <span>·</span>

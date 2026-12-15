@@ -263,3 +263,35 @@ ALTER TABLE public.escala_auth ENABLE ROW LEVEL SECURITY;
   - All other workers remain **blank (`""`) / unplanned** for that newly added date column.
   - Both client state (`App.tsx` -> `PUT /api/escala`) and backend batch patch (`PATCH /api/escala/cells`) preserve chronological `dataset.dates` ordering so `serializeEscalaCsv` persists the new column to Supabase without data loss.
 - Changing `dataset.dates` via an edit must not reset the user's currently viewed month back to the current clock month.
+
+---
+
+## 10. New `escala.csv` Format & Merge of Old Day Data (`TASK-018`)
+
+### 10.1 Format mapping
+Canonical (written) header: `MATRÍCULA;NOME;TURNO;FUNÇÃO;ESCALA;HOR.ENTRADA;INIC.INTERVALO;TEMPO INTERV.;RETOR.INTEVALO;SÁIDA;<DD/MM/YYYY>...` (10 fixed columns; supersedes the 14-column table in Section 3.1).
+
+| New col | New header | Field | Legacy col → source |
+| :---: | :--- | :--- | :--- |
+| 0 | `MATRÍCULA` | `matricula` | 0 `MATRICULA` |
+| 1 | `NOME` | `nome` | 1 `Nome` |
+| 2 | `TURNO` | `turno` | 2 `SETOR` (renamed) |
+| 3 | `FUNÇÃO` | `funcao` | 3 |
+| 4 | `ESCALA` | `escala` | 6 (weekday `ESCALA`) |
+| 5 | `HOR.ENTRADA` | `entrada` | 7 `ENTR` |
+| 6 | `INIC.INTERVALO` | `inicioIntervalo` | 8 `INI INTER` |
+| 7 | `TEMPO INTERV.` | `tempoIntervalo` | 12 `TOTAL INTERVALO` |
+| 8 | `RETOR.INTEVALO` | `retornoIntervalo` | 9 `RET INTER` |
+| 9 | `SÁIDA` | `saida` | 11 ` SAI` |
+
+Dropped (legacy-only, ignored on read): `SABADO`, `DOMINGO`, second `ESCALA`, `TOTAL LOGADO`.
+
+### 10.2 Parser / serializer
+- `parseEscalaCsv` detects the format from the header (accent/case-insensitive): first column `MATRICULA`; `SABADO` in column 5 → legacy (14 fixed columns); `TURNO` in column 3 → new (10 fixed columns); otherwise a Portuguese error. UTF-8 and Windows-1252 input are both supported; unpadded times (`8:48`) are normalized to `08:48`; blank `;;;` rows are skipped.
+- `serializeEscalaCsv` always writes the new header, UTF-8, CRLF.
+
+### 10.3 Merge (`scripts/merge-escala.ts <old> <new> <out> [--force]`, logic in `src/server/merge.ts`)
+- Overlapping dates: the NEW file wins. Old-only dates keep old values; new-only dates are added; dates sorted chronologically.
+- Worker metadata (name, turno, função, times) comes from the NEW file. A worker in only one file is kept (their cells fall back to whichever file has the date) and listed in the report.
+- Report: workers total / only-in-old / only-in-new, dates old-only / overlap / new-only / total, overlap cells overwritten (compared after time normalization), workers with any metadata change.
+- Refuses to overwrite `<out>` without `--force`. Gustavo uploads the result with `scripts/upload-escala-csv.ts`; agents never call Supabase.

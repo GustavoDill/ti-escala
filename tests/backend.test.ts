@@ -24,28 +24,27 @@ test('CSV Parser parses semicolon-delimited Excel CSV, normalizes times, and ign
 
   const first = dataset.workers[0];
   assert.equal(first.matricula, '74308');
-  assert.equal(first.escalaSemanal, '08:48');
-  assert.equal(first.escalaFimDeSemana, '08:48');
+  assert.equal(first.escala, '08:48');
+  assert.equal(first.tempoIntervalo, '01:12');
   assert.equal(first.days['28/09/2026'], '08:48'); // normalized from 8:48
   assert.equal(first.days['29/09/2026'], 'FOLGA');
   assert.equal(first.days['30/09/2026'], 'FÉRIAS'); // normalized from ferias
 
   const second = dataset.workers[1];
-  assert.equal(second.sabado, 'S');
-  assert.equal(second.domingo, 'N');
-  assert.equal(second.escalaFimDeSemana, '07:20');
+  assert.equal(second.turno, 'NEGÓCIOS NOITE');
+  assert.equal(second.entrada, '10:00');
 
-  // Round-trip serialization preserves duplicate ESCALA and leading-space ' SAI' headers
+  // Serialization always writes the NEW header
   const serialized = serializeEscalaCsv(dataset);
   assert.ok(
     serialized.startsWith(
-      'MATRICULA;Nome;SETOR;FUNÇÃO;SABADO;DOMINGO;ESCALA;ENTR;INI INTER;RET INTER;ESCALA; SAI;TOTAL INTERVALO;TOTAL LOGADO;28/09/2026;29/09/2026;30/09/2026'
+      'MATRÍCULA;NOME;TURNO;FUNÇÃO;ESCALA;HOR.ENTRADA;INIC.INTERVALO;TEMPO INTERV.;RETOR.INTEVALO;SÁIDA;28/09/2026;29/09/2026;30/09/2026'
     )
   );
 
   const reparsed = parseEscalaCsv(serialized);
   assert.equal(reparsed.workers.length, 2);
-  assert.equal(reparsed.workers[1].escalaFimDeSemana, '07:20');
+  assert.equal(reparsed.workers[1].retornoIntervalo, '14:42');
 });
 
 test('decodeCsvBuffer handles Windows-1252 / Latin-1 bytes cleanly', () => {

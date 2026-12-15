@@ -4,20 +4,16 @@ import autoTable from 'jspdf-autotable';
 import { classifyShiftValue, parseBrDate, type WorkerScheduleRow } from './types.js';
 
 const FIXED_HEADERS = [
-  'MATRICULA',
-  'Nome',
-  'SETOR',
+  'MATRÍCULA',
+  'NOME',
+  'TURNO',
   'FUNÇÃO',
-  'SABADO',
-  'DOMINGO',
   'ESCALA',
-  'ENTR',
-  'INI INTER',
-  'RET INTER',
-  'ESCALA',
-  ' SAI',
-  'TOTAL INTERVALO',
-  'TOTAL LOGADO',
+  'HOR.ENTRADA',
+  'INIC.INTERVALO',
+  'TEMPO INTERV.',
+  'RETOR.INTEVALO',
+  'SÁIDA',
 ];
 
 function triggerBlobDownload(blob: Blob, filename: string) {
@@ -46,18 +42,14 @@ export function exportToCsv(
     const fixed = [
       w.matricula,
       w.nome,
-      w.setor,
+      w.turno,
       w.funcao,
-      w.sabado,
-      w.domingo,
-      w.escalaSemanal,
+      w.escala,
       w.entrada,
       w.inicioIntervalo,
+      w.tempoIntervalo,
       w.retornoIntervalo,
-      w.escalaFimDeSemana,
       w.saida,
-      w.totalIntervalo,
-      w.totalLogado,
     ];
     const dayValues = dates.map((d) => w.days[d] ?? '');
     lines.push([...fixed, ...dayValues].join(';'));
@@ -118,18 +110,14 @@ export async function exportToXlsx(
     const rowValues = [
       w.matricula,
       w.nome,
-      w.setor,
+      w.turno,
       w.funcao,
-      w.sabado,
-      w.domingo,
-      w.escalaSemanal,
+      w.escala,
       w.entrada,
       w.inicioIntervalo,
+      w.tempoIntervalo,
       w.retornoIntervalo,
-      w.escalaFimDeSemana,
       w.saida,
-      w.totalIntervalo,
-      w.totalLogado,
       ...dates.map((d) => w.days[d] ?? ''),
     ];
 
@@ -237,7 +225,7 @@ export function exportToPdf(
       [
         'Matrícula',
         'Colaborador',
-        'Setor',
+        'Turno',
         'Função',
         'Horário',
         ...chunk.map((d) => {
@@ -250,7 +238,7 @@ export function exportToPdf(
     const body = workers.map((w) => [
       w.matricula,
       w.nome,
-      w.setor,
+      w.turno,
       w.funcao,
       `${w.entrada}-${w.saida}`,
       ...chunk.map((d) => w.days[d] ?? ''),

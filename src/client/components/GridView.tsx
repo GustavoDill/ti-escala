@@ -29,7 +29,7 @@ interface GridViewProps {
   onAddDateColumn: (newDate: string) => void;
 }
 
-type SortColumnKey = 'matricula' | 'nome' | 'setor' | 'funcao' | 'entrada' | 'saida';
+type SortColumnKey = 'matricula' | 'nome' | 'turno' | 'funcao' | 'entrada' | 'saida';
 
 interface MetaColumnDef {
   key: keyof WorkerMetadata;
@@ -40,20 +40,16 @@ interface MetaColumnDef {
 }
 
 const META_COLUMNS: MetaColumnDef[] = [
-  { key: 'matricula', label: 'MATRICULA', compact: true, sortable: true, widthClass: 'min-w-[84px]' },
-  { key: 'nome', label: 'Nome', compact: true, sortable: true, widthClass: 'min-w-[220px]' },
-  { key: 'setor', label: 'SETOR', compact: true, sortable: true, widthClass: 'min-w-[140px]' },
+  { key: 'matricula', label: 'MATRÍCULA', compact: true, sortable: true, widthClass: 'min-w-[84px]' },
+  { key: 'nome', label: 'NOME', compact: true, sortable: true, widthClass: 'min-w-[220px]' },
+  { key: 'turno', label: 'TURNO', compact: true, sortable: true, widthClass: 'min-w-[140px]' },
   { key: 'funcao', label: 'FUNÇÃO', compact: true, sortable: true, widthClass: 'min-w-[82px]' },
-  { key: 'sabado', label: 'SABADO', compact: false, widthClass: 'min-w-[74px]' },
-  { key: 'domingo', label: 'DOMINGO', compact: false, widthClass: 'min-w-[78px]' },
-  { key: 'escalaSemanal', label: 'ESCALA', compact: false, widthClass: 'min-w-[78px]' },
-  { key: 'entrada', label: 'ENTR', compact: true, sortable: true, widthClass: 'min-w-[78px]' },
-  { key: 'inicioIntervalo', label: 'INI INTER', compact: false, widthClass: 'min-w-[84px]' },
-  { key: 'retornoIntervalo', label: 'RET INTER', compact: false, widthClass: 'min-w-[84px]' },
-  { key: 'escalaFimDeSemana', label: 'ESCALA (2)', compact: false, widthClass: 'min-w-[88px]' },
-  { key: 'saida', label: 'SAI', compact: true, sortable: true, widthClass: 'min-w-[78px]' },
-  { key: 'totalIntervalo', label: 'TOTAL INTERV.', compact: false, widthClass: 'min-w-[104px]' },
-  { key: 'totalLogado', label: 'TOTAL LOGADO', compact: false, widthClass: 'min-w-[104px]' },
+  { key: 'escala', label: 'ESCALA', compact: false, widthClass: 'min-w-[78px]' },
+  { key: 'entrada', label: 'HOR.ENTRADA', compact: true, sortable: true, widthClass: 'min-w-[96px]' },
+  { key: 'inicioIntervalo', label: 'INIC.INTERVALO', compact: false, widthClass: 'min-w-[110px]' },
+  { key: 'tempoIntervalo', label: 'TEMPO INTERV.', compact: false, widthClass: 'min-w-[104px]' },
+  { key: 'retornoIntervalo', label: 'RETOR.INTEVALO', compact: false, widthClass: 'min-w-[110px]' },
+  { key: 'saida', label: 'SÁIDA', compact: true, sortable: true, widthClass: 'min-w-[78px]' },
 ];
 
 export function GridView({
@@ -160,18 +156,14 @@ export function GridView({
     onAddWorker({
       matricula: randomId,
       nome: 'Novo Colaborador',
-      setor: 'TI MANHÃ',
+      turno: 'TI MANHÃ',
       funcao: 'N1',
-      sabado: 'S',
-      domingo: 'S',
-      escalaSemanal: '08:48',
+      escala: '08:48',
       entrada: '08:00',
       inicioIntervalo: '12:00',
+      tempoIntervalo: '01:12',
       retornoIntervalo: '13:12',
-      escalaFimDeSemana: '07:20',
       saida: '18:00',
-      totalIntervalo: '01:12',
-      totalLogado: '10:00',
       days,
     });
   };
@@ -430,7 +422,7 @@ export function GridView({
                         className={`block truncate ${
                           col.key === 'nome'
                             ? 'font-medium text-slate-100 max-w-[215px]'
-                            : col.key === 'setor'
+                            : col.key === 'turno'
                             ? 'text-indigo-300 font-medium'
                             : 'font-mono text-slate-300'
                         }`}
@@ -495,7 +487,7 @@ export function GridView({
                             ? 'sticky-col-2 bg-slate-950 group-hover:bg-slate-900'
                             : ''
                         } border-b border-r border-slate-800/70 px-2.5 py-1.5 ${
-                          col.key === 'nome' || col.key === 'setor'
+                          col.key === 'nome' || col.key === 'turno'
                             ? 'text-left'
                             : 'text-center'
                         } ${editMode ? 'cursor-pointer hover:bg-indigo-500/10' : ''}`}

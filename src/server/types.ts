@@ -3,18 +3,14 @@ export type AuthRole = 'administrator' | 'system';
 export interface WorkerMetadata {
   matricula: string;
   nome: string;
-  setor: string;
+  turno: string;
   funcao: string;
-  sabado: string;
-  domingo: string;
-  escalaSemanal: string;
+  escala: string;
   entrada: string;
   inicioIntervalo: string;
+  tempoIntervalo: string;
   retornoIntervalo: string;
-  escalaFimDeSemana: string;
   saida: string;
-  totalIntervalo: string;
-  totalLogado: string;
 }
 
 export interface WorkerScheduleRow extends WorkerMetadata {

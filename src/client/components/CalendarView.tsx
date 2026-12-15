@@ -150,7 +150,7 @@ export function CalendarView({
     () => workers.find((w) => w.matricula === whoami)?.matricula || workers[0]?.matricula || ''
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [workerSortBy, setWorkerSortBy] = useState<'nome' | 'setor' | 'funcao' | 'entrada'>('nome');
+  const [workerSortBy, setWorkerSortBy] = useState<'nome' | 'turno' | 'funcao' | 'entrada'>('nome');
 
   // Parse all dates and group by month (YYYY-MM), sorted chronologically
   const parsedDates = useMemo(() => dates.map(parseBrDate), [dates]);
@@ -228,8 +228,8 @@ export function CalendarView({
   const sortedWorkers = useMemo(() => {
     return [...workers].sort((a, b) => {
       if (workerSortBy === 'nome') return collator.compare(a.nome, b.nome);
-      if (workerSortBy === 'setor') {
-        const cmp = collator.compare(a.setor, b.setor);
+      if (workerSortBy === 'turno') {
+        const cmp = collator.compare(a.turno, b.turno);
         return cmp !== 0 ? cmp : collator.compare(a.nome, b.nome);
       }
       if (workerSortBy === 'funcao') {
@@ -394,12 +394,12 @@ export function CalendarView({
             id="calendar-worker-sort"
             value={workerSortBy}
             onChange={(e) =>
-              setWorkerSortBy(e.target.value as 'nome' | 'setor' | 'funcao' | 'entrada')
+              setWorkerSortBy(e.target.value as 'nome' | 'turno' | 'funcao' | 'entrada')
             }
             className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
           >
             <option value="nome">Nome (A–Z)</option>
-            <option value="setor">Setor</option>
+            <option value="turno">Turno</option>
             <option value="funcao">Função (N1–N3)</option>
             <option value="entrada">Horário de Entrada</option>
           </select>
@@ -606,7 +606,7 @@ export function CalendarView({
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-400">
                           <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300 font-medium">
-                            {w.setor}
+                            {w.turno}
                           </span>
                           <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-indigo-300 font-mono">
                             {w.funcao}
@@ -736,7 +736,7 @@ export function CalendarView({
                       </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-300">
                         <span className="rounded-lg bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-0.5 text-indigo-300 font-medium">
-                          {activeWorker.setor}
+                          {activeWorker.turno}
                         </span>
                         <span className="rounded-lg bg-slate-800 px-2.5 py-0.5 font-mono">
                           Função: {activeWorker.funcao}
@@ -748,7 +748,7 @@ export function CalendarView({
                         <span className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-0.5 font-mono">
                           <Coffee className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
                           Intervalo: {activeWorker.inicioIntervalo}–{activeWorker.retornoIntervalo}{' '}
-                          ({activeWorker.totalIntervalo})
+                          ({activeWorker.tempoIntervalo})
                         </span>
                       </div>
                     </div>
